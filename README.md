@@ -1,173 +1,51 @@
-# Meridian x Codex 
+# Meridian
 
-Meridian is a human-governed AI orchestration platform for enterprise SDLC workflows.
-It combines policy-aware code generation, deterministic risk assessment, human approval gates, intervention controls, and auditability.
+**A Python/FastAPI prototype for human-reviewed AI development workflows.**
 
-## What is implemented
+Meridian explores policy-aware code generation, approval queues, task execution, and enterprise decision records. The repository includes API modules and a browser interface for the workflow.
 
-- Policy-aware CODEX draft generation (`/ai/codex-draft`)
-- Deterministic backend risk assessment engine (`/api/v1/risk/assess`)
-- Human approval queue with role-based reviewer selection
-- Risk-adaptive review behavior (for example, low-risk reviewer filtering)
-- Project isolation under Enterprise ID
-- Enterprise-level immutable institutional memory ledger
-- Project code preview tabs with per-preview removal
-- Full audit timeline and downloadable confirmation records
+## Checkout status
 
-## Core novelty
+The public checkout is an incomplete source snapshot. Python files currently sit at the repository root, while their imports and packaging configuration expect an `app` package. The referenced `app.risk_engine` implementation is also absent, and the server expects a separate `prototype/` directory for its UI.
 
-- Deterministic risk engine for explainable scoring (0-100 with rule reasons)
-- Policy-as-execution: company constraints are injected into AI generation
-- Human-in-the-loop governance throughout create -> review -> decision
-- Enterprise memory that survives project creation/deletion/reset workflows
+Those files and paths need to be restored before the documented backend, tests, or Docker image can run. The presence of API routes is not a verified working deployment.
 
-## Repo layout
+## Workflow represented in the source
 
-- `app/main.py`: FastAPI app and API routes
-- `app/ai_gateway.py`: OpenAI/Codex draft generation gateway
-- `app/risk_engine/`: Deterministic risk engine modules
-- `app/service.py`, `app/policy.py`, `app/store.py`: core governed task APIs
-- `app/enterprise_*.py`: enterprise workflow APIs and storage
-- `prototype/index.html`: main webapp UI
-- `prototype/style2.css`: webapp styling
-- `prototype/app2.js`: frontend logic and API integration
-- `tests/`: API tests
+1. Configure an enterprise and its development policy.
+2. Create a coding task and optionally request an AI-generated draft.
+3. Route the task for human approval or intervention.
+4. Record workflow decisions and inspect the audit history.
 
-## Requirements
+The API gateway reads `OPENAI_API_KEY`; optional model and output-limit settings are documented in [`ai_gateway.py`](ai_gateway.py). Risk-assessment routes reference the missing risk-engine package.
 
-- Python 3.11+
-- `pip`
+## Code map
 
-## Setup
+| File | Role |
+| --- | --- |
+| [`main.py`](main.py) | FastAPI routes and application setup |
+| [`ai_gateway.py`](ai_gateway.py), [`ai_models.py`](ai_models.py) | AI draft gateway and request/response types |
+| [`service.py`](service.py), [`policy.py`](policy.py), [`store.py`](store.py) | Task workflow, policy, and persistence modules |
+| [`enterprise_service.py`](enterprise_service.py), [`enterprise_store.py`](enterprise_store.py) | Enterprise workflow and storage modules |
+| [`index.html`](index.html), [`style2.css`](style2.css), [`app2.js`](app2.js) | Browser interface files |
+| [`test_api.py`](test_api.py), [`test_ai_api.py`](test_ai_api.py), [`test_enterprise_api.py`](test_enterprise_api.py), [`test_risk_engine_api.py`](test_risk_engine_api.py) | Checked-in test modules |
+| [`pyproject.toml`](pyproject.toml), [`Dockerfile`](Dockerfile) | Intended package configuration and container build |
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install ".[dev]"
-```
+## Restore a runnable checkout
 
-## Run locally
+The configuration targets Python 3.11 or newer, FastAPI, and Uvicorn. Before installing or starting the service:
+
+- Restore the expected `app/` package, package initializers, and missing `app/risk_engine/` implementation.
+- Align the frontend files with the server's `prototype/` static directory.
+- Align the test locations with the `tests/` directory configured in `pyproject.toml`.
+- Check the Docker build inputs against the restored layout.
+
+Once the missing source and layout are restored, the intended commands are:
 
 ```bash
+python -m pip install '.[dev]'
 uvicorn app.main:app --reload
+python -m pytest
 ```
 
-- Web app: `http://127.0.0.1:8000/`
-- OpenAPI docs: `http://127.0.0.1:8000/docs`
-
-## Environment variables
-
-### AI generation
-
-- `OPENAI_API_KEY` (required for `/ai/codex-draft`)
-- `OPENAI_MODEL` (optional, default in code)
-- `MERIDIAN_AI_MAX_OUTPUT_TOKENS` (optional)
-
-
-## Main API surfaces
-
-### AI + risk
-
-- `POST /ai/codex-draft`
-- `POST /api/v1/risk/assess`
-
-### Enterprise workflow APIs
-
-- `POST /enterprise/login`
-- `GET/POST /enterprise/engineers`
-- `GET/POST /enterprise/policy`
-- `GET/POST /enterprise/delegations`
-- `GET/POST /enterprise/workflow-tasks`
-- `POST /enterprise/workflow-tasks/{task_id}/decision`
-- `POST /enterprise/workflow-tasks/{task_id}/intervene`
-- `GET /enterprise/rejection-knowledge`
-- `GET /enterprise/workflow-tasks/{task_id}/confirmation-doc`
-
-### Core governed task APIs
-
-- `POST /tasks`
-- `GET /tasks`, `GET /tasks/{task_id}`
-- `POST /tasks/{task_id}/approve`
-- `POST /tasks/{task_id}/execute`
-- `POST /tasks/{task_id}/intervene`
-- `GET /tasks/{task_id}/audit`
-
-## Frontend walkthrough (current)
-
-After login:
-
-1. `Onboarding`
-- Set Enterprise ID + Company Name.
-- Projects are scoped to this Enterprise ID.
-
-2. `Organisation Setup`
-- Register lead engineer.
-- Add members + roles.
-- Approval count auto-updates from team composition.
-
-3. `Company Policy`
-- Configure languages, structure, formatting, security constraints.
-- Optional custom structure sample.
-
-4. `Workflows`
-- Create a governed code task.
-- Optional "Generate Draft With CODEX".
-- View live code preview and step-by-step Codex execution trace.
-- Risk assessment is pulled from backend deterministic engine.
-
-5. `Approval Queue`
-- Select pending task.
-- Review output, run dry-run, approve/reject.
-- Reviewer dropdown is sourced from registered members.
-
-6. `Institutional Memory`
-- Enterprise-level immutable decision memory (approved/rejected records).
-- Not deleted when projects are removed.
-
-7. `Audit`
-- End-to-end event timeline and traceability.
-
-8. `Project subtabs`
-- Add projects via `+` under Audit.
-- Open project code preview tab.
-- Remove preview snippets if needed.
-- Delete whole project from inside opened project view.
-
-## Persistence behavior
-
-- Frontend workspace state is stored in browser `localStorage`.
-- Logout clears auth session only; workspace data remains.
-- Reset preserves Institutional Memory ledger while clearing active workspace state.
-- Backend persists API task data in SQLite under `data/`.
-
-## Testing
-
-Run tests:
-
-```bash
-pytest -q
-```
-
-Current test modules include:
-
-- `tests/test_api.py`
-- `tests/test_ai_api.py`
-- `tests/test_enterprise_api.py`
-- `tests/test_risk_engine_api.py`
-
-## Docker
-
-```bash
-docker build -t meridian-codex-governor .
-docker run --rm -p 8000:8000 meridian-codex-governor
-```
-
-## Git hygiene
-
-Do not commit:
-
-- `.env` or API keys
-- `data/*.db`
-- `__pycache__/`, `.pytest_cache/`, `.venv/`
-
-Current `.gitignore` already excludes Python cache and `data/*.db`.
+These commands describe the intended restored layout; they are not runnable instructions for the current snapshot. No implementation has been reconstructed as part of this documentation update.
